@@ -69,10 +69,13 @@
 <dialog id="account-qr-dialog" aria-labelledby="account-qr-title">
   <div class="dialog-head"><h2 id="account-qr-title">账号二维码</h2><button type="button" class="icon-button remove" data-close aria-label="关闭账号二维码"></button></div>
   <p id="account-qr-name"></p>
-  <div id="account-qr-preview" class="qr-preview"></div>
   <p class="hint qr-note">二维码包含账号密钥。扫描后可持续生成此账号的验证码。</p>
+  <div id="account-qr-preview" class="qr-preview"></div>
   <p class="hint form-error" id="account-qr-error" role="alert" hidden></p>
-  <div class="dialog-actions"><button type="button" class="secondary" data-close>关闭</button></div>
+  <div class="dialog-actions">
+    <button type="button" class="secondary" data-close>关闭</button>
+    <button type="button" class="primary" id="account-qr-reveal">确认显示（30 秒）</button>
+  </div>
 </dialog>
 
 <template id="row-template">

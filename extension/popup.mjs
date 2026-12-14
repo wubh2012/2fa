@@ -57,31 +57,70 @@ function setBusy(dialog, busy) {
 const accountQrDialog = byId('account-qr-dialog');
 const accountQrPreview = byId('account-qr-preview');
 const accountQrError = byId('account-qr-error');
+const accountQrReveal = byId('account-qr-reveal');
+let qrEntry;
 let qrPreviewRevision = 0;
+let qrHideTimer;
 
-async function openAccountQr(record, description) {
-  const revision = ++qrPreviewRevision;
-  byId('account-qr-name').textContent = description;
+function clearQrPreview() {
+  qrPreviewRevision += 1;
+  clearTimeout(qrHideTimer);
+  const canvas = accountQrPreview.firstElementChild;
+  if (canvas) canvas.width = canvas.height = 0;
   accountQrPreview.replaceChildren();
+  accountQrReveal.disabled = false;
+  accountQrReveal.textContent = '确认显示（30 秒）';
   showMessage(accountQrError);
-  openDialog(accountQrDialog);
+}
 
+function openAccountQr(entry, description) {
+  clearQrPreview();
+  qrEntry = entry;
+  byId('account-qr-name').textContent = description;
+  openDialog(accountQrDialog);
+}
+
+accountQrReveal.addEventListener('click', async () => {
+  if (accountQrPreview.firstElementChild) {
+    clearQrPreview();
+    return;
+  }
+  const entry = qrEntry;
+  if (!entry || entries.get(entry.id) !== entry || !accountQrDialog.open || document.hidden) return;
+  const revision = ++qrPreviewRevision;
+  const isCurrent = () => revision === qrPreviewRevision && accountQrDialog.open &&
+    !document.hidden && entries.get(entry.id) === entry;
+  accountQrReveal.disabled = true;
+  showMessage(accountQrError);
   const canvas = document.createElement('canvas');
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', '用于验证器导入的账号二维码');
   try {
-    await renderAccountQr(canvas, record);
-    if (accountQrDialog.open && revision === qrPreviewRevision) accountQrPreview.replaceChildren(canvas);
-  } catch {
-    if (accountQrDialog.open && revision === qrPreviewRevision) {
-      showMessage(accountQrError, '无法生成二维码。账号信息或密钥可能过长。');
+    await renderAccountQr(canvas, entry.record);
+    if (!isCurrent()) {
+      canvas.width = canvas.height = 0;
+      return;
     }
+    accountQrPreview.replaceChildren(canvas);
+    accountQrReveal.textContent = '隐藏二维码';
+    qrHideTimer = setTimeout(clearQrPreview, 30000);
+  } catch {
+    canvas.width = canvas.height = 0;
+    if (isCurrent()) showMessage(accountQrError, '无法生成二维码。账号信息或密钥可能过长。');
+  } finally {
+    if (isCurrent()) accountQrReveal.disabled = false;
   }
-}
+});
 
 accountQrDialog.addEventListener('close', () => {
-  if (!accountQrDialog.open) accountQrPreview.replaceChildren();
+  if (accountQrDialog.open) return;
+  qrEntry = undefined;
+  clearQrPreview();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearQrPreview();
+});
+window.addEventListener('pagehide', clearQrPreview);
 setupBackupDialog(prefix, notify, openDialog);
 
 for (const button of closeButtons) {
@@ -256,7 +295,6 @@ function upsertEntry(id, storedRecord) {
   const description = account ? site + ' · ' + account : site;
   removeButton.setAttribute('aria-label', '删除 ' + description + ' 账号');
   qrButton.setAttribute('aria-label', '生成 ' + description + ' 的二维码');
-  qrButton.addEventListener('click', () => openAccountQr(record, description));
   copyButton.setAttribute('aria-label', '复制 ' + description + ' 验证码');
   const entry = {
     id, record, row, code, copyButton,
@@ -265,6 +303,7 @@ function upsertEntry(id, storedRecord) {
     key: null, counter: null, digits: null, request: 0
   };
   entries.set(id, entry);
+  qrButton.addEventListener('click', () => openAccountQr(entry, description));
   removeButton.addEventListener('click', () => confirmDeletion(entry));
   copyButton.addEventListener('click', () => copyCurrent(entry));
   importOtpKey(secret, algorithm).then((key) => {
@@ -277,6 +316,11 @@ function upsertEntry(id, storedRecord) {
 }
 
 function removeEntry(id) {
+  if (qrEntry?.id === id) {
+    qrEntry = undefined;
+    clearQrPreview();
+    accountQrDialog.close();
+  }
   entries.get(id)?.row.remove();
   entries.delete(id);
   unreadableAccounts.delete(id);
