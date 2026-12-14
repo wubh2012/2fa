@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>双重验证码</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="vendor/jsQR.js" defer></script>
+  <script src="popup.mjs" type="module"></script>
+</head>
+<body>
+<main class="popup" aria-label="双重验证码">
+  <header>
+    <span class="brand" aria-hidden="true"><span class="lock"></span></span>
+    <div><h1>双重验证码</h1></div>
+    <div class="header-actions">
+      <button class="secondary" id="backup-open" type="button" aria-label="备份与恢复" disabled>备份</button>
+      <button class="primary" id="add" type="button" disabled>＋ 添加账号</button>
+    </div>
+  </header>
+  <section class="accounts" aria-labelledby="list-title">
+    <div class="section"><h2 id="list-title">我的账号</h2><span class="count" id="total"></span></div>
+    <p class="hint account-read-warning" id="account-read-warning" role="status" hidden></p>
+    <div class="rows" id="rows"></div>
+    <div class="empty" id="empty" hidden><h2 id="empty-title">还没有账号</h2><p>可手动输入密钥，或选择二维码图片。</p></div>
+  </section>
+  <p class="footer" id="status" role="status" hidden></p>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="add-form">
+    <div class="dialog-head"><h2 id="editor-title">添加账号</h2><button type="button" class="icon-button remove" data-close aria-label="关闭添加表单"></button></div>
+    <div class="modes" aria-label="添加方式">
+      <button type="button" data-mode="manual">手动输入</button>
+      <button type="button" data-mode="qr">二维码图片</button>
+    </div>
+    <div id="upload" class="upload" hidden>
+      <label for="image">选择二维码图片</label>
+      <input type="file" id="image" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+      <p class="hint" id="qr-hint" role="status"></p>
+    </div>
+    <label class="field">网站名称<input id="site" placeholder="例如 Microsoft" required></label>
+    <label class="field">账号（选填）<input id="account" autocomplete="off" placeholder="例如 name@example.com"></label>
+    <label class="field" id="secret-field">Base32 密钥<input id="secret" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="hint" id="form-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close>取消</button><button class="primary" id="save" type="submit">保存账号</button></div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <div class="dialog-head"><h2 id="confirm-title">删除账号</h2></div>
+  <p id="confirm-message"></p>
+  <p class="hint" id="delete-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button type="button" class="secondary" data-close autofocus>取消</button><button type="button" class="danger" id="delete">确认删除</button></div>
+</dialog>
+<dialog id="backup-dialog" aria-labelledby="backup-title">
+  <form id="backup-form">
+    <div class="dialog-head"><h2 id="backup-title">备份与恢复</h2><button type="button" class="icon-button remove" data-close aria-label="关闭备份与恢复"></button></div>
+    <div class="modes" aria-label="备份方式">
+      <button type="button" data-backup-mode="export">加密备份</button>
+      <button type="button" data-backup-mode="restore">从备份恢复</button>
+    </div>
+    <p class="hint" id="backup-hint"></p>
+    <label class="field" id="backup-file-field">备份文件<input id="backup-file" type="file" accept=".json,application/json"></label>
+    <label class="field">备份密码<input id="backup-password" type="password" required></label>
+    <label class="field" id="backup-confirm-field">确认密码<input id="backup-confirm" type="password" autocomplete="new-password"></label>
+    <p class="hint form-error" id="backup-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" class="secondary" data-close>取消</button><button type="submit" class="primary" id="backup-submit"></button></div>
+  </form>
+</dialog>
+<dialog id="account-qr-dialog" aria-labelledby="account-qr-title">
+  <div class="dialog-head"><h2 id="account-qr-title">账号二维码</h2><button type="button" class="icon-button remove" data-close aria-label="关闭账号二维码"></button></div>
+  <p id="account-qr-name"></p>
+  <div id="account-qr-preview" class="qr-preview"></div>
+  <p class="hint qr-note">二维码包含账号密钥。扫描后可持续生成此账号的验证码。</p>
+  <p class="hint form-error" id="account-qr-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button type="button" class="secondary" data-close>关闭</button></div>
+</dialog>
+
+<template id="row-template">
+  <article class="account">
+    <div class="identity">
+      <span class="initial" aria-hidden="true"></span>
+      <div class="identity-text"><div class="account-name"></div><div class="metadata"></div></div>
+      <div class="card-actions">
+        <button class="qr-button" type="button">二维码</button>
+        <button class="icon-button remove" type="button" title="删除账号"></button>
+      </div>
+    </div>
+    <div class="code-row">
+      <span class="code"></span>
+      <div class="actions"><span class="count"></span><button class="icon-button copy" type="button" title="复制验证码" disabled><span class="duplicate" aria-hidden="true"></span></button></div>
+    </div>
+    <div class="progress" aria-hidden="true"><i></i></div>
+  </article>
+</template>
+</body>
+</html>

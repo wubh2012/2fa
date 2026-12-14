@@ -1,0 +1,302 @@
+<!doctype html>
+<!-- Prototype. Three popup layouts for comparing code readability and account density. -->
+<html lang="zh-CN" data-variant="cards">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双重验证码 · HTML 原型</title>
+<style>
+:root{color-scheme:light;--ink:#1c2337;--muted:#646d81;--line:#e8ebf2;--accent:#473cce;--tint:#efedff;--paper:#fff;--shadow:0 22px 70px #272b5020,0 2px 7px #272b500a;font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 12px 84px;background:radial-gradient(ellipse at 50% 20%,#f8f8ff 0%,#eceff8 68%,#e9edf6);color:var(--ink)}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.popup{width:min(100%,408px);background:var(--paper);border:1px solid #e2e6f1;border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:20px;border-bottom:1px solid var(--line)}
+.brand{width:42px;height:42px;background:var(--accent);color:white;border-radius:13px;display:grid;place-items:center;flex:none}
+.lock{width:15px;height:12px;border:1.6px solid currentColor;border-radius:3px;position:relative;margin-top:5px}
+.lock::before{content:"";position:absolute;width:8px;height:7px;border:1.6px solid currentColor;border-bottom:0;border-radius:6px 6px 0 0;left:2px;bottom:9px}
+.lock::after{content:"";position:absolute;left:5px;top:3px;width:2px;height:4px;border-radius:4px;background:currentColor}
+h1,h2,p{margin:0}
+h1{font-size:18px;letter-spacing:.02em}
+header p,.metadata,.footer,.count,.hint{font-size:12px;color:var(--muted)}
+header p{margin-top:3px}
+.primary,.secondary,.danger{border-radius:9px;min-height:36px;padding:0 12px;font-size:13px;font-weight:650}
+.primary{background:var(--accent);color:#fff;border:1px solid transparent}
+.primary:hover{background:#3c32b3}
+.secondary{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.danger{background:#a92343;border:1px solid transparent;color:white}
+header .primary{margin-left:auto;white-space:nowrap}
+.accounts{padding:16px 16px 17px;max-height:440px;overflow:auto}
+.section{margin:0 3px 10px;display:flex;justify-content:space-between;align-items:center}
+h2{font-size:14px}
+.rows{display:grid;gap:10px}
+.account{border:1px solid var(--line);border-radius:13px;padding:12px 13px;background:white;min-width:0}
+.identity{display:flex;align-items:center;gap:9px;min-width:0}
+.identity-text{min-width:0}
+.account-name,.metadata{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-name{font-size:13px;font-weight:750}
+.metadata{margin-top:2px}
+.initial{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:system-ui;font-weight:800;font-size:14px;flex:none}
+.initial.violet{background:#edeaff;color:#5343c5}
+.initial.blue{background:#e6f2ff;color:#24549c}
+.initial.green{background:#e0f4eb;color:#20684a}
+.icon-button{border:0;border-radius:8px;background:transparent;color:var(--muted);height:32px;width:32px;display:inline-grid;place-items:center;flex:none}
+.icon-button:hover{background:var(--tint);color:var(--accent)}
+.remove{margin-left:auto;font-size:17px}
+.remove::before{content:"×"}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.code{font:700 26px/1.1 ui-monospace,Consolas,monospace;color:#292264;letter-spacing:.055em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.actions{display:flex;align-items:center;gap:8px}
+.count{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.copy{background:var(--tint);color:var(--accent)}
+.duplicate{position:relative;width:10px;height:11px;border:1.4px solid currentColor;border-radius:2px;margin:3px 0 0 3px}
+.duplicate::before{content:"";position:absolute;inset:-4px 2px 2px -4px;border:1.4px solid currentColor;border-right:0;border-bottom:0;border-radius:2px 0 0 0}
+.progress{height:3px;margin-top:9px;border-radius:6px;background:#eeedf6;overflow:hidden}
+.progress i{height:100%;display:block;background:#7164e8;transform-origin:left;transform:scaleX(var(--remaining,0));transition:transform .24s}
+.footer{padding:12px 19px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:7px;min-height:44px;background:#fbfbfe}
+.footer::before{content:"";width:6px;height:6px;border-radius:50%;background:#775eea;flex:none}
+.empty{text-align:center;padding:30px 16px;color:var(--muted);font-size:13px}
+.empty p{margin-top:6px}
+.switcher{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #e2e5ef;border-radius:100px;background:#fff;box-shadow:0 6px 22px #28255013;white-space:nowrap}
+.switcher button{border:0;background:transparent;color:var(--muted);border-radius:100px;padding:7px 10px;font-size:12px}
+.switcher button[aria-pressed="true"]{background:#29244c;color:white}
+[data-variant="compact"] .rows{gap:0}
+[data-variant="compact"] .account{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:10px 3px}
+[data-variant="compact"] .identity{display:contents}
+[data-variant="compact"] .initial,[data-variant="compact"] .progress{display:none}
+[data-variant="compact"] .identity-text{padding-right:8px}
+[data-variant="compact"] .remove{grid-column:3;grid-row:1;margin-left:1px;width:25px}
+[data-variant="compact"] .code-row{grid-column:2;grid-row:1;margin:0}
+[data-variant="compact"] .code{font-size:19px}
+[data-variant="compact"] .actions{gap:4px}
+[data-variant="focus"] .popup{--accent:#a99cff;--ink:#f7f5ff;--muted:#c2bdd5;--line:#3a354d;--tint:#3e355e;--paper:#252037;border-color:#3e355e}
+[data-variant="focus"] .brand,[data-variant="focus"] .primary{color:#24194c}
+[data-variant="focus"] .primary:hover{background:#c3baff}
+[data-variant="focus"] .account{background:#312946;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+[data-variant="focus"] .account:first-child{display:block;padding:15px;background:#372b55}
+[data-variant="focus"] .code{color:#f1ecff;font-size:19px}
+[data-variant="focus"] .account:first-child .code{font-size:40px}
+[data-variant="focus"] .account:not(:first-child) .code-row{margin:0}
+[data-variant="focus"] .account:not(:first-child) .metadata,[data-variant="focus"] .account:not(:first-child) .progress,[data-variant="focus"] .account:not(:first-child) .initial,[data-variant="focus"] .account:not(:first-child) .count{display:none}
+[data-variant="focus"] .progress{background:#514466}
+[data-variant="focus"] .progress i{background:#b9aaff}
+[data-variant="focus"] .footer{background:#2b243c}
+dialog{width:min(calc(100% - 24px),376px);max-height:calc(100% - 24px);padding:19px;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);color:#1c2337}
+dialog::backdrop{background:#25203879}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.dialog-head h2{font-size:17px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f2f2f8;padding:4px;border-radius:10px;margin-bottom:15px}
+.modes button{padding:8px 4px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:13px}
+.modes button[aria-pressed="true"]{background:#fff;color:var(--accent);box-shadow:0 1px 4px #25204316;font-weight:700}
+.field{display:grid;gap:5px;margin:11px 0;font-size:12px;font-weight:650}
+.field input{height:37px;padding:0 9px;border:1px solid #dce0eb;border-radius:8px;width:100%;font-weight:400}
+.hint{line-height:1.6}
+.upload{border:1px dashed #b9b1e8;border-radius:10px;padding:14px;background:#f8f6ff;display:grid;gap:7px;margin-bottom:13px}
+.upload input{max-width:100%;font-size:12px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+[hidden]{display:none!important}
+@media(max-width:360px){header{padding:13px;gap:8px}.accounts{padding:10px}.account{padding:9px}.count{min-width:23px}}
+</style>
+</head>
+<body>
+<main class="popup" aria-label="双重验证码弹窗">
+  <header>
+    <span class="brand" aria-hidden="true"><span class="lock"></span></span>
+    <div><h1>双重验证码</h1><p>动态验证码管理</p></div>
+    <button class="primary" id="add" type="button">＋ 添加账号</button>
+  </header>
+  <section class="accounts" aria-labelledby="list-title">
+    <div class="section"><h2 id="list-title">我的账号</h2><span class="count" id="total"></span></div>
+    <div class="rows" id="rows"></div>
+    <div class="empty" id="empty" hidden><h2>还没有账号</h2><p>可手动输入密钥，或选择二维码图片。</p></div>
+  </section>
+  <p class="footer" id="status" role="status">交互原型 · 使用演示验证码</p>
+</main>
+<nav class="switcher" aria-label="原型样式">
+  <button type="button" data-layout="cards">卡片列表</button>
+  <button type="button" data-layout="compact">紧凑列表</button>
+  <button type="button" data-layout="focus">首条突出</button>
+</nav>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="add-form">
+    <div class="dialog-head"><h2 id="editor-title">添加账号</h2><button type="button" class="icon-button remove" data-close aria-label="关闭添加表单"></button></div>
+    <div class="modes" aria-label="添加方式">
+      <button type="button" data-mode="manual">手动输入</button>
+      <button type="button" data-mode="qr">二维码图片</button>
+    </div>
+    <div id="upload" class="upload" hidden>
+      <label for="image">选择二维码图片</label>
+      <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
+      <p class="hint" id="qr-hint">原型会填入示例内容。请使用测试图片。</p>
+    </div>
+    <label class="field">网站名称<input id="site" placeholder="例如 Microsoft" required maxlength="60"></label>
+    <label class="field">账号（选填）<input id="account" placeholder="例如 demo@example.com" maxlength="80"></label>
+    <label class="field" id="secret-field">Base32 密钥<input id="secret" type="password" autocomplete="off" placeholder="输入任意演示密钥"></label>
+    <p class="hint">请勿输入真实密钥。刷新后恢复演示数据。</p>
+    <div class="dialog-actions"><button class="secondary" type="button" data-close>取消</button><button class="primary" id="save" type="submit">保存账号</button></div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <div class="dialog-head"><h2 id="confirm-title">删除账号</h2></div>
+  <p id="confirm-message"></p>
+  <div class="dialog-actions"><button type="button" class="secondary" data-close autofocus>取消</button><button type="button" class="danger" id="delete">确认删除</button></div>
+</dialog>
+<template id="row-template">
+  <article class="account">
+    <div class="identity"><span class="initial" aria-hidden="true"></span><div class="identity-text"><div class="account-name"></div><div class="metadata"></div></div><button class="icon-button remove" type="button" title="删除账号"></button></div>
+    <div class="code-row"><span class="code"></span><div class="actions"><span class="count"></span><button class="icon-button copy" type="button" title="复制验证码"><span class="duplicate" aria-hidden="true"></span></button></div></div>
+    <div class="progress" aria-hidden="true"><i></i></div>
+  </article>
+</template>
+<script>
+const byId = (id) => document.getElementById(id);
+const items = [
+  { id: 1, site: 'GitHub', account: 'dev@example.com', seed: 481206, color: 'violet' },
+  { id: 2, site: 'Google', account: 'demo@gmail.com', seed: 129348, color: 'blue' },
+  { id: 3, site: 'Microsoft', account: 'work@example.com', seed: 751083, color: 'green' }
+];
+const layouts = ['cards', 'compact', 'focus'];
+const switches = [...document.querySelectorAll('[data-layout]')];
+const modes = [...document.querySelectorAll('[data-mode]')];
+const editor = byId('editor');
+const confirm = byId('confirm');
+const form = byId('add-form');
+const status = byId('status');
+const rows = byId('rows');
+const previewStart = Date.now() - 8000;
+let nextId = 4;
+let pending;
+let mode;
+let messageTimer;
+let rendered = [];
+
+function chooseLayout(layout) {
+  document.documentElement.dataset.variant = layout;
+  switches.forEach((button) => button.setAttribute('aria-pressed', button.dataset.layout === layout));
+  const url = new URL(location.href);
+  url.searchParams.set('variant', layout);
+  try { history.replaceState(null, '', url); } catch { /* The styles still switch when file URL history is restricted. */ }
+}
+
+function notify(message) {
+  clearTimeout(messageTimer);
+  status.textContent = message;
+  messageTimer = setTimeout(() => { status.textContent = '交互原型 · 使用演示验证码'; }, 2800);
+}
+
+function clock(item) {
+  const elapsed = Date.now() - previewStart;
+  const period = Math.floor(elapsed / 30000);
+  const remaining = 30 - elapsed % 30000 / 1000;
+  const digits = String((item.seed + period * 16807) % 1000000).padStart(6, '0');
+  return { digits, remaining };
+}
+
+function tick() {
+  for (const { item, code, count, progress } of rendered) {
+    const { digits, remaining } = clock(item);
+    const formatted = digits.slice(0, 3) + ' ' + digits.slice(3);
+    if (code.textContent !== formatted) code.textContent = formatted;
+    count.textContent = Math.ceil(remaining) + ' 秒';
+    progress.style.setProperty('--remaining', remaining / 30);
+  }
+}
+
+function render() {
+  byId('total').textContent = items.length + ' 个账号';
+  byId('empty').hidden = items.length !== 0;
+  rows.replaceChildren();
+  rendered = items.map((item) => {
+    const row = byId('row-template').content.firstElementChild.cloneNode(true);
+    const initial = row.querySelector('.initial');
+    initial.textContent = [...item.site][0].toUpperCase();
+    initial.classList.add(item.color);
+    row.querySelector('.account-name').textContent = item.site;
+    row.querySelector('.metadata').textContent = item.account;
+    const remove = row.querySelector('.remove');
+    remove.setAttribute('aria-label', '删除 ' + item.site + ' 账号');
+    remove.addEventListener('click', () => {
+      pending = item;
+      byId('confirm-message').textContent = '删除 ' + item.site + (item.account ? ' · ' + item.account : '') + '？';
+      confirm.showModal();
+    });
+    const copy = row.querySelector('.copy');
+    copy.setAttribute('aria-label', '复制 ' + item.site + ' 验证码');
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(clock(item).digits);
+        notify('已复制 ' + item.site + ' 验证码');
+      } catch {
+        notify('剪贴板不可用，请手动选中验证码');
+      }
+    });
+    rows.append(row);
+    return { item, code: row.querySelector('.code'), count: row.querySelector('.count'), progress: row.querySelector('.progress') };
+  });
+  tick();
+}
+
+function chooseMode(nextMode) {
+  mode = nextMode;
+  const qr = mode === 'qr';
+  modes.forEach((button) => button.setAttribute('aria-pressed', button.dataset.mode === mode));
+  byId('upload').hidden = !qr;
+  byId('secret-field').hidden = qr;
+  byId('secret').required = !qr;
+  byId('save').disabled = qr && !byId('image').files.length;
+}
+
+switches.forEach((button) => button.addEventListener('click', () => chooseLayout(button.dataset.layout)));
+document.addEventListener('keydown', (event) => {
+  if (editor.open || confirm.open || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  const current = layouts.indexOf(document.documentElement.dataset.variant);
+  chooseLayout(layouts[(current + (event.key === 'ArrowRight' ? 1 : -1) + layouts.length) % layouts.length]);
+});
+modes.forEach((button) => button.addEventListener('click', () => chooseMode(button.dataset.mode)));
+document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => button.closest('dialog').close()));
+byId('add').addEventListener('click', () => {
+  form.reset();
+  byId('qr-hint').textContent = '原型会填入示例内容。请使用测试图片。';
+  chooseMode('manual');
+  editor.showModal();
+});
+byId('image').addEventListener('change', () => {
+  if (!byId('image').files.length) {
+    byId('save').disabled = true;
+    return;
+  }
+  byId('site').value = '示例服务';
+  byId('account').value = 'qr@example.com';
+  byId('qr-hint').textContent = '已填入演示账号。确认后可查看列表效果。';
+  byId('save').disabled = false;
+});
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const site = byId('site').value.trim();
+  if (!site) { byId('site').focus(); return; }
+  items.push({ id: nextId++, site, account: byId('account').value.trim(), color: 'violet', seed: 361925 });
+  form.reset();
+  editor.close();
+  render();
+  rows.lastElementChild.scrollIntoView({ block: 'nearest' });
+  notify('已添加 ' + site);
+});
+byId('delete').addEventListener('click', () => {
+  if (!pending) return;
+  const index = items.findIndex((item) => item.id === pending.id);
+  items.splice(index, 1);
+  confirm.close();
+  render();
+  notify('已删除 ' + pending.site);
+  pending = undefined;
+});
+const preferred = new URL(location.href).searchParams.get('variant');
+chooseLayout(layouts.includes(preferred) ? preferred : 'cards');
+render();
+setInterval(tick, 250);
+</script>
+</body>
+</html>
+
