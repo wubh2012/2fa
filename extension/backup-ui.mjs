@@ -17,14 +17,21 @@ export function setupBackupDialog(prefix, notify, openDialog) {
   const modeButtons = [...form.querySelectorAll('[data-backup-mode]')];
   let mode;
   let busy = false;
+  let confirmedCounts;
 
   function showError(message = '') {
     error.textContent = message;
     error.hidden = !message;
   }
 
+  function resetPartialConfirmation() {
+    confirmedCounts = undefined;
+    if (mode === 'export') submit.textContent = '下载备份';
+  }
+
   function selectMode(nextMode) {
     mode = nextMode;
+    resetPartialConfirmation();
     const exporting = mode === 'export';
     form.reset();
     fileField.hidden = exporting;
@@ -98,8 +105,14 @@ export function setupBackupDialog(prefix, notify, openDialog) {
   dialog.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault();
   });
-  dialog.addEventListener('close', () => form.reset());
-  form.addEventListener('input', () => showError());
+  dialog.addEventListener('close', () => {
+    form.reset();
+    resetPartialConfirmation();
+  });
+  form.addEventListener('input', () => {
+    resetPartialConfirmation();
+    showError();
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -121,12 +134,26 @@ export function setupBackupDialog(prefix, notify, openDialog) {
 
     setBusy(true);
     let message;
+    let partial = false;
     try {
       if (mode === 'export') {
         const { records, unreadable } = await readAccounts();
-        if (!records.length) throw new Error('当前没有可备份的账号。');
+        if (!records.length) {
+          resetPartialConfirmation();
+          throw new Error('当前没有可备份的账号。');
+        }
+        partial = unreadable > 0;
+        const counts = records.length + ':' + unreadable;
+        if (partial && confirmedCounts !== counts) {
+          confirmedCounts = counts;
+          showError('仅包含 ' + records.length + ' 个可读账号，另有 ' + unreadable + ' 条异常记录不会备份。确认后才会下载。');
+          submit.textContent = '确认下载部分备份';
+          return;
+        }
+        resetPartialConfirmation();
         download(await encryptBackup(records, passphrase));
-        message = unreadable ? '已创建加密备份，未包含 ' + unreadable + ' 条异常记录' : '已创建加密备份';
+        message = '已发起下载，请确认文件已保存。包含 ' + records.length + ' 个账号' +
+          (partial ? '，未包含 ' + unreadable + ' 条异常记录。' : '。');
       } else {
         const { added, skipped } = await restore(fileInput.files[0], passphrase);
         message = '已恢复 ' + added + ' 个账号' + (skipped ? '，跳过 ' + skipped + ' 个重复条目' : '');
@@ -138,7 +165,7 @@ export function setupBackupDialog(prefix, notify, openDialog) {
     }
     if (message) {
       dialog.close();
-      notify(message);
+      notify(message, !partial);
     }
   });
 }
