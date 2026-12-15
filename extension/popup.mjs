@@ -78,6 +78,7 @@ function openAccountQr(entry, description) {
   qrEntry = entry;
   byId('account-qr-name').textContent = description;
   openDialog(accountQrDialog);
+  accountQrReveal.click();
 }
 
 accountQrReveal.addEventListener('click', async () => {
